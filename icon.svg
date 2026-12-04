@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108">
+  <!-- Recall: aceeași iconiță ca în APK (o pagină cu rânduri și o săgeată care se întoarce), pe fundal alb.
+       Desenul stă în zona sigură din mijloc; iconitele PNG se scot din fișierul ăsta (scripturi/iconite-web.mjs). -->
+  <rect width="108" height="108" fill="#FFFFFF"/>
+  <path fill="#FFFFFF" stroke="#1B3B93" stroke-width="5" d="M37.2,28.8 H62.4 A6.3,6.3 0 0 1 68.7,35.1 V72.9 A6.3,6.3 0 0 1 62.4,79.2 H37.2 A6.3,6.3 0 0 1 30.9,72.9 V35.1 A6.3,6.3 0 0 1 37.2,28.8 Z"/>
+  <path fill="none" stroke="#1B3B93" stroke-width="5" stroke-linecap="round" d="M39.3,43.5 H60.3 M39.3,54 H60.3 M39.3,64.5 H51.9"/>
+  <path fill="none" stroke="#FFFFFF" stroke-width="11" stroke-linecap="round" d="M77.1,62.4 A12.6,12.6 0 1 1 70.8,51.48"/>
+  <path fill="none" stroke="#C8371C" stroke-width="5.4" stroke-linecap="round" d="M77.1,62.4 A12.6,12.6 0 1 1 70.8,51.48"/>
+  <path fill="none" stroke="#FFFFFF" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" d="M70.4,46.4 L72.5,52.4 L66.3,53.6"/>
+  <path fill="none" stroke="#C8371C" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round" d="M70.4,46.4 L72.5,52.4 L66.3,53.6"/>
+</svg>

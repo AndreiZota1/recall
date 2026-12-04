@@ -1,0 +1,1 @@
+pdfjs-dist 5.7.284 (Apache-2.0), legacy build, copiat din extensia PDF a Claude pe 04.12.2026
