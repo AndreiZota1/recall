@@ -323,6 +323,7 @@ function vMaterie(m) {
     ${n ? sectAzi(m) : ''}
     ${n ? sectPlan(m) : ''}
     ${m.fisiere.length ? sectFisiere(m) : ''}
+    ${m.fisiere.length ? sectGrile(m) : ''}
     <section class="sect"><div class="btns">
       ${n ? `<a class="btn ghost" href="#n/${m.id}">Notițele mele</a><a class="btn ghost" href="#p/${m.id}">Schimbă planul</a>` : ''}
       <button class="btn ghost" data-act="numeEdit">Schimbă numele</button></div>
@@ -500,7 +501,7 @@ function vBucata(m, b) {
       <ul class="tips"><li>Pune masca: descoperi textul puțin câte puțin, derulând.</li><li>La fiecare subtitlu, întreabă-te întâi: ce crezi că scrie aici?</li><li>Fără subliniat și fără notițe. Nu-ți fie frică dacă nu înțelegi tot din prima.</li></ul>
       <div class="btns" style="margin-top:0"><a class="btn" href="#c/${m.id}/${b.id}/c">Deschide textul</a></div>
       <button class="linkbtn" data-act="citAltundeva">Am citit din carte sau de pe laptop</button>`
-      : acum > 2 ? `<p class="hint">Citit.</p>` : '')}
+      : acum > 2 ? `<p class="hint">Citit. <a href="#c/${m.id}/${b.id}/c">Recitește textul</a></p>` : '')}
 
     ${pas(3, 'Închide și scrie ce ai învățat', st(3), acum === 3 ? `
       <p class="hint">Pagina e goală, textul e închis. Tot ce ții minte: cuvinte cheie, bucăți scurte, săgeți (→) între idei. Nu fraze frumoase și nu copiat. Ce nu-ți vine, sari. Poți dicta cu microfonul de pe tastatură.</p>
@@ -519,13 +520,15 @@ function vBucata(m, b) {
 
     ${b.gata ? `<div class="doneBox"><h3>Gata bucata.</h3>
       <p>${win ? `Recapitularea ${win.nr}: între ${esc(ziLunga(win.de))} și ${esc(punct(ziLunga(win.pana)))} O găsești la „Azi” când vine fereastra.` : 'Ai făcut toate recapitulările.'}</p>
-      <div class="btns" style="margin-top:4px">${urm ? `<a class="btn" href="#b/${m.id}/${urm.id}">Bucata următoare: ${esc(titlu(urm))}</a>` : ''}<a class="btn ghost" href="#m/${m.id}">Înapoi la plan</a></div>
+      ${nrTest(m, b) ? `<p><a href="#test" data-act="laTest">Testează-te: ${nrTest(m, b)}</a>, mai jos.</p>` : ''}
+      <div class="btns" style="margin-top:4px">${urm ? `<a class="btn" href="#b/${m.id}/${urm.id}">Bucata următoare: ${esc(titlu(urm))}</a>` : ''}<a class="btn ghost" href="#c/${m.id}/${b.id}/c">Recitește bucata</a><a class="btn ghost" href="#m/${m.id}">Înapoi la plan</a></div>
       <details><summary>Modifică ce ai scris</summary>
         <div class="fl"><span>Ce știai dinainte</span><textarea data-b="inainte">${esc(b.inainte || '')}</textarea></div>
         <div class="fl"><span>Ce ai învățat (din memorie)</span><textarea data-b="recall">${esc(b.recall || '')}</textarea></div>
         <div class="fl"><span>Ce ai adăugat după verificare</span><textarea class="add" data-b="adaugat">${esc(b.adaugat || '')}</textarea></div>
         <div class="fl"><span>Întrebări pentru recapitulare</span><textarea data-b="intrebari">${esc(b.intrebari || '')}</textarea></div>
       </details></div>` : ''}
+    ${b.gata ? testHtml(m, b, 'b') : ''}
   </div>`;
 }
 
@@ -535,6 +538,7 @@ function vRecap(m, b) {
   const r = urmRecap(b);
   if (!b.recCur) b.recCur = {};
   const c = b.recCur;
+  if (!c.t0) c.t0 = Date.now(); // de aici încolo grilele se socotesc ca trecere nouă
   const acum = !c.pas ? 1 : 2;
   const st = k => k < acum ? 'done' : k === acum ? 'now' : 'later';
   const qs = (b.intrebari || '').split('\n').map(x => x.trim()).filter(Boolean);
@@ -543,6 +547,7 @@ function vRecap(m, b) {
     <a class="back" href="#m/${m.id}">‹ ${esc(m.nume)}</a>
     <div class="uhead"><span class="kick">Recapitularea ${r ? r.nr : (b.rec || []).length + 1} · ultima dată ${t ? cand(t.data) : '–'}</span><h1>${esc(titlu(b))}</h1><p class="pages">Paginile ${b.de}–${b.pana}</p></div>
     ${pas(1, 'Întâi din memorie, cu textul închis', st(1), acum === 1 ? `
+      ${testHtml(m, b, 'r')}
       ${qs.length ? `<p class="hint">Răspunde-ți întâi la întrebările tale:</p><ol class="q">${qs.map(q => `<li>${esc(q)}</li>`).join('')}</ol>` : ''}
       <p class="hint">Apoi scrie tot ce-ți amintești despre bucata asta: cuvinte cheie, săgeți. Nu te uita la ce ai scris data trecută.</p>
       <textarea class="big" data-b="text" placeholder="ce ții minte…">${esc(c.text || '')}</textarea>
@@ -590,7 +595,8 @@ async function vCititor(m, b, mod) {
     ${mod === 'v' && b.recall ? `<details class="scris"><summary>Ce ai scris din memorie</summary><div class="mine">${esc(b.recall)}</div></details>` : ''}
     ${mod === 'r' && b.recCur && b.recCur.text ? `<details class="scris"><summary>Ce ai scris acum din memorie</summary><div class="mine">${esc(b.recCur.text)}</div></details>` : ''}
     <div id="cont" class="${text ? 'txt' : 'pgs'}${P.noapte ? ' noapte' : ''}" style="--fs:${P.fs}px;--z:${P.z}"><p class="loading">Se deschide…</p></div>
-    <div class="rend">${mod === 'c' ? `<button class="btn wide" data-act="amCitit">Am terminat de citit</button><p class="hint">Apoi închizi textul și scrii ce ții minte.</p>`
+    <div class="rend">${mod === 'c' && b.citit ? `<a class="btn wide" href="#b/${m.id}/${b.id}">Înapoi la bucată</a>`
+      : mod === 'c' ? `<button class="btn wide" data-act="amCitit">Am terminat de citit</button><p class="hint">Apoi închizi textul și scrii ce ții minte.</p>`
       : `<a class="btn wide" href="${inapoi}">${mod === 'v' ? 'Înapoi la ce ai scris' : 'Înapoi la recapitulare'}</a>`}</div>
     ${P.masca ? mascaHtml() : ''}
   </div>`;
@@ -791,6 +797,159 @@ function aplicaPlan(m) {
   mergi(`m/${m.id}`);
 }
 
+// ---------- grile și întrebări deschise (le scrie Claude din PDF; aplicația doar le arată) ----------
+// Pachetul stă pe PDF (f.pachet): deschise [{id, q, r, p}], grile [{id, q, v[], c, e, p}]; „p” = pagina din fișier.
+// O bucată ia întrebările de pe paginile ei, deci planul se poate reface oricând. Răspunsurile stau pe materie, în m.rasp.
+const LIT = 'ABCDE';
+const amprenta = t => { let h = 2166136261; for (const ch of String(t)) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
+let TINTA_F = null; // {mid, fid}: PDF-ul căruia îi adăugăm grilele
+let LIPIRE = null;  // PDF-ul la care e deschisă căsuța „Lipește răspunsul”
+function citestePachet(txt) {
+  let s = String(txt || '').trim();
+  const bloc = s.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (bloc) s = bloc[1];
+  const i = s.indexOf('{'), j = s.lastIndexOf('}');
+  if (i < 0 || j < i) throw new Error('n-am găsit grilele în text');
+  let o;
+  try { o = JSON.parse(s.slice(i, j + 1)); } catch (e) { throw new Error('textul nu e întreg, poate s-a tăiat la copiere'); }
+  const nr = x => x != null && x !== '' && Number.isFinite(Number(x)) ? Math.round(Number(x)) : null;
+  const tx = x => typeof x === 'string' ? x.trim() : '';
+  const deschise = [], grile = [];
+  for (const d of Array.isArray(o.deschise) ? o.deschise : []) {
+    const q = tx(d && (d.q || d.intrebare)), r = tx(d && (d.r || d.raspuns)), p = nr(d && (d.p ?? d.pagina));
+    if (q && p) deschise.push({q, r, p});
+  }
+  for (const g of Array.isArray(o.grile) ? o.grile : []) {
+    const q = tx(g && (g.q || g.intrebare));
+    const v = Array.isArray(g && (g.v || g.variante)) ? (g.v || g.variante).map(tx).filter(Boolean) : [];
+    let c = g ? (g.c ?? g.corect) : null;
+    c = typeof c === 'string' && /^\s*[A-Ea-e]\s*$/.test(c) ? LIT.indexOf(c.trim().toUpperCase()) : nr(c);
+    const p = nr(g && (g.p ?? g.pagina));
+    if (q && v.length >= 2 && v.length <= 5 && c != null && c >= 0 && c < v.length && p) grile.push({q, v, c, e: tx(g.e || g.explicatie), p});
+  }
+  if (!deschise.length && !grile.length) throw new Error('n-am găsit nicio grilă sau întrebare cu pagina ei');
+  return {deschise, grile};
+}
+function adaugaPachet(f, pk) {
+  const P = f.pachet || (f.pachet = {deschise: [], grile: []});
+  const are = new Set([...P.deschise, ...P.grile].map(x => x.id));
+  let nd = 0, ng = 0, afara = 0;
+  for (const d of pk.deschise) {
+    if (d.p < 1 || d.p > f.pagini) { afara++; continue; }
+    const id = 'd' + amprenta(f.id + '|' + d.q);
+    if (are.has(id)) continue;
+    are.add(id); nd++;
+    P.deschise.push({id, q: d.q.slice(0, 600), r: d.r.slice(0, 3000), p: d.p});
+  }
+  for (const g of pk.grile) {
+    if (g.p < 1 || g.p > f.pagini) { afara++; continue; }
+    const id = 'g' + amprenta(f.id + '|' + g.q + '|' + g.v.join('|'));
+    if (are.has(id)) continue;
+    are.add(id); ng++;
+    P.grile.push({id, q: g.q.slice(0, 600), v: g.v.map(x => x.slice(0, 400)), c: g.c, e: g.e.slice(0, 1500), p: g.p});
+  }
+  P.adaugat = Date.now();
+  return {nd, ng, afara};
+}
+function incarcaPachet(txt) {
+  const m = TINTA_F && materie(TINTA_F.mid), f = m && fisier(m, TINTA_F.fid);
+  if (!f) return;
+  let pk;
+  try { pk = citestePachet(txt); } catch (e) { toast(`Nu merge: ${e.message}.`); return; }
+  const r = adaugaPachet(f, pk);
+  LIPIRE = null;
+  salveaza(true);
+  randeaza();
+  toast(r.nd + r.ng ? `Am adăugat ${plural(r.ng, 'grilă', 'grile')} și ${plural(r.nd, 'întrebare', 'întrebări')}${r.afara ? `. ${plural(r.afara, 'are', 'au')} pagini care nu sunt în PDF și le-am lăsat deoparte` : ''}.` : 'Le aveai deja pe toate.');
+}
+$('#fjson').addEventListener('change', async e => {
+  const fl = e.target.files[0];
+  e.target.value = '';
+  if (!fl) return;
+  try { incarcaPachet(await fl.text()); } catch (err) { toast('Nu am putut citi fișierul.'); }
+});
+function cerereClaude(m, f) {
+  const U = m.bucati.filter(b => b.fid === f.id);
+  const de = U.length ? Math.min(...U.map(b => b.de)) : f.dela, pana = U.length ? Math.max(...U.map(b => b.pana)) : f.panala;
+  return `Îți atașez un PDF: „${f.nume}”, ${f.pagini} pagini. Învăț din el cu aplicația Recall și vreau grile și întrebări deschise, ca să mă testez după fiecare bucată citită.
+
+Reguli:
+1. Paginile le numeri după fișierul PDF: prima pagină a fișierului e 1, chiar dacă pe pagină e tipărit alt număr.
+2. Acoperă textul de la pagina ${de} la ${pana}. La fiecare subcapitol: 3–5 grile și 2–3 întrebări deschise.
+3. Grila: o întrebare, 4 variante, una singură corectă. Variantele greșite să pară plauzibile, dar să fie clar greșite după text. Adaugă o explicație scurtă, de 1–2 propoziții.
+4. Întrebarea deschisă cere înțelegere (de ce, cum, ce dovedește, care e diferența), cu un răspuns model de 2–4 propoziții.
+5. „p” e pagina din PDF unde se află răspunsul.
+6. În română, cu diacritice. Nu copia pasaje lungi din text.
+7. Răspunde doar cu JSON-ul, într-un singur bloc de cod, în formatul de mai jos. Dacă nu încape tot, oprește-te după un subcapitol întreg și scrie sub bloc de la ce pagină continui; îți cer apoi restul.
+
+{"tip": "recall-intrebari", "v": 1, "pdf": ${JSON.stringify(f.nume)}, "pagini": ${f.pagini},
+ "grile": [{"q": "întrebarea", "v": ["varianta A", "varianta B", "varianta C", "varianta D"], "c": "B", "e": "de ce e corect B", "p": 12}],
+ "deschise": [{"q": "întrebarea", "r": "răspunsul model", "p": 12}]}`;
+}
+function sectGrile(m) {
+  return `<section class="sect" id="grile"><h2 class="h2s">Grile și întrebări</h2>
+    <p class="hint">După fiecare bucată te testezi cu grile și cu întrebări care au răspuns. Le scrie Claude din PDF: copiezi cererea, o lipești într-un chat cu Claude și atașezi PDF-ul, apoi pui aici tot ce îți răspunde.</p>
+    <ul class="flist">${m.fisiere.map(f => { const P = f.pachet, are = P && (P.grile.length || P.deschise.length); return `<li class="gfis"><div><b>${esc(f.nume)}</b>
+      <span class="hint">${are ? `${plural(P.grile.length, 'grilă', 'grile')} · ${plural(P.deschise.length, 'întrebare', 'întrebări')}` : 'încă fără grile'}</span></div>
+      <div class="btns" style="margin:4px 0 0"><button class="btn small ghost" data-act="cerereClaude" data-f="${f.id}">Copiază cererea pentru Claude</button><button class="btn small ghost" data-act="lipesteDeschide" data-f="${f.id}">Lipește răspunsul</button><button class="btn small ghost" data-act="jsonFisier" data-f="${f.id}">Din fișier</button></div>
+      ${LIPIRE === f.id ? `<div class="fl lip"><textarea id="lipire" placeholder="lipește aici tot răspunsul lui Claude"></textarea><div class="btns" style="margin-top:0"><button class="btn small" data-act="lipesteOk" data-f="${f.id}">Adaugă</button><button class="btn small ghost" data-act="lipesteNu">Renunță</button></div></div>` : ''}
+    </li>`; }).join('')}</ul></section>`;
+}
+function intrebariBucata(m, b) {
+  const f = fisier(m, b.fid), P = f && f.pachet;
+  const aici = x => x.p >= b.de && x.p <= b.pana;
+  return {grile: P ? P.grile.filter(aici) : [], deschise: P ? P.deschise.filter(aici) : []};
+}
+function nrTest(m, b) {
+  const {grile, deschise} = intrebariBucata(m, b);
+  return [grile.length ? plural(grile.length, 'grilă', 'grile') : '', deschise.length ? plural(deschise.length, 'întrebare', 'întrebări') : ''].filter(Boolean).join(' și ');
+}
+function gasesteIntrebare(m, id) {
+  for (const f of m.fisiere) { const P = f.pachet; if (!P) continue; const x = P.grile.find(g => g.id === id) || P.deschise.find(d => d.id === id); if (x) return x; }
+  return null;
+}
+// ctx: 'b' = după bucată (toate), 'r' = în recapitulare (întâi ce ai greșit; cel mult 6 grile și 4 întrebări)
+function testHtml(m, b, ctx) {
+  let {grile: G, deschise: D} = intrebariBucata(m, b);
+  const R = m.rasp || {};
+  const t0 = ctx === 'r' ? ((b.recCur && b.recCur.t0) || 0) : (b.testT0 || 0);
+  if (ctx === 'r') {
+    const greu = x => { const r = R[x.id]; return !r ? 1 : (r.gr || 0) * 2 + (r.inc === 1 ? 3 : r.inc === 2 ? 1.5 : 0); };
+    G = G.map((x, i) => [x, greu(x), i]).sort((a, z) => z[1] - a[1] || a[2] - z[2]).slice(0, 6).map(x => x[0]);
+    D = D.map((x, i) => [x, greu(x), i]).sort((a, z) => z[1] - a[1] || a[2] - z[2]).slice(0, 4).map(x => x[0]);
+  }
+  if (!G.length && !D.length) {
+    return ctx === 'r' ? '' : `<section class="sect panel test" id="test"><h3>Grile și întrebări</h3><p class="hint" style="margin-top:6px">Pentru paginile astea n-ai încă grile. Le poate scrie Claude din PDF: în pagina materiei, la „Grile și întrebări”, ai cererea gata de copiat.</p><div class="btns"><a class="btn small ghost" href="#m/${m.id}">Mergi la materie</a></div></section>`;
+  }
+  const mod = ctx === 'r' ? 'r' : 'v';
+  const raspG = g => { const r = R[g.id]; return r && r.t >= t0 && r.v != null ? r : null; };
+  const date = G.filter(raspG), bune = date.filter(g => raspG(g).ok).length;
+  const pag = p => `<button class="linkbtn pg" data-act="laPagina" data-p="${p}" data-m="${mod}">p. ${p}</button>`;
+  return `<section class="sect test" id="test"><h2 class="h2s">${ctx === 'r' ? 'Întâi grilele și întrebările' : 'Testează-te'}</h2>
+    ${G.length ? `<h3>Grile${date.length ? ` <span class="scor">${bune} din ${date.length} corecte</span>` : ''}</h3>
+    <ol class="grile">${G.map(g => { const r = raspG(g); return `<li class="g${r ? (r.ok ? ' ok' : ' bad') : ''}"><p class="gq">${esc(g.q)}</p>
+      <div class="gv">${g.v.map((v, k) => `<button data-act="grila" data-q="${g.id}" data-v="${k}"${r ? ` class="${k === g.c ? 'corect' : k === r.v ? 'gresit' : ''}" disabled` : ''}><b>${LIT[k]}</b><span>${esc(v)}</span></button>`).join('')}</div>
+      ${r ? `<p class="ge"><b>${r.ok ? 'Corect.' : `Greșit. Corect e ${LIT[g.c]}.`}</b> ${esc(g.e || '')} ${pag(g.p)}</p>` : ''}</li>`; }).join('')}</ol>` : ''}
+    ${D.length ? `<h3>Întrebări deschise</h3><p class="hint">Răspunde întâi din memorie, scris sau în gând, apoi uită-te la răspuns.</p>
+    ${listaDeschise(D.slice(0, 5))}${D.length > 5 ? `<details class="maimulte"${MAI.has(b.id) ? ' open' : ''} data-b="${b.id}"><summary>Încă ${plural(D.length - 5, 'întrebare', 'întrebări')}</summary>${listaDeschise(D.slice(5))}</details>` : ''}` : ''}
+    ${ctx === 'b' && (date.length || D.some(d => (R[d.id] || {}).vazut >= t0 && (R[d.id] || {}).vazut)) ? `<div class="btns"><button class="btn small ghost" data-act="testDinNou">Ia-o de la capăt</button></div>` : ''}
+  </section>`;
+  function listaDeschise(L) {
+    return `<ol class="deschise">${L.map(d => { const r = R[d.id] || {}; const vazut = r.vazut >= t0 && r.vazut, text = r.tt >= t0 ? r.text || '' : '', inc = r.ti >= t0 ? r.inc : 0; return `<li class="d"><p class="gq">${esc(d.q)}</p>
+      ${vazut ? `${text ? `<div class="mine">${esc(text)}</div>` : ''}<div class="model">${esc(d.r || 'Caută răspunsul în text.')} ${pag(d.p)}</div>
+        <div class="seg inc dinc">${[3, 2, 1].map(v => `<button data-act="deschisaInc" data-q="${d.id}" data-v="${v}" aria-pressed="${inc === v}">${['', 'Nu știam', 'Pe jumătate', 'Știam'][v]}</button>`).join('')}</div>`
+      : `<textarea data-r="${d.id}" placeholder="răspunsul tău (dacă vrei să-l scrii)…">${esc(text)}</textarea><button class="btn small ghost" data-act="arata" data-q="${d.id}">Arată răspunsul</button>`}</li>`; }).join('')}</ol>`;
+  }
+}
+// „Încă N întrebări” rămâne deschis cât răspunde (testul se redesenează la fiecare răspuns)
+const MAI = new Set();
+document.addEventListener('toggle', e => { const d = e.target; if (d.matches && d.matches('details.maimulte')) d.open ? MAI.add(d.dataset.b) : MAI.delete(d.dataset.b); }, true);
+function redeseneazaTest(m, b) {
+  const el = $('#test');
+  if (!el) return randeaza();
+  el.outerHTML = testHtml(m, b, ruta().v === 'r' ? 'r' : 'b');
+}
+
 // ---------- acțiuni ----------
 function copiaza(t) {
   const vechi = () => {
@@ -874,7 +1033,12 @@ document.addEventListener('click', e => {
     case 'citAltundeva': b.citit = Date.now(); b.pas0 = b.pas0 || Date.now(); salveaza(true); return randeaza();
     case 'amCitit': b.citit = Date.now(); b.pas0 = b.pas0 || Date.now(); salveaza(true); return mergi(`b/${m.id}/${b.id}`);
     case 'scris': if (!(b.recall || '').trim()) return; b.scris = Date.now(); salveaza(true); return randeaza();
-    case 'inc': b.inc = Number(el.dataset.v); b.gata = Date.now(); b.gataData = azi(); salveaza(true); randeaza(); return toast('Gata bucata.');
+    case 'inc': {
+      b.inc = Number(el.dataset.v); b.gata = Date.now(); b.gataData = azi(); salveaza(true); randeaza();
+      const t = nrTest(m, b) && $('#test');
+      if (t) scrollTo(0, t.getBoundingClientRect().top + scrollY - 12);
+      return toast(t ? 'Gata bucata. Acum grilele.' : 'Gata bucata.');
+    }
     case 'recPas': b.recCur.pas = 2; salveaza(true); return randeaza();
     case 'recInapoi': b.recCur.pas = 0; salveaza(true); return randeaza();
     case 'recInc': {
@@ -893,6 +1057,41 @@ document.addEventListener('click', e => {
       return trimiteText('Notițe din Straturi', notiteVechi());
     }
     case 'vechiGata': S.pref.vechiGata = true; salveaza(true); return randeaza();
+    case 'laTest': { e.preventDefault(); const t = $('#test'); if (t) scrollTo(0, t.getBoundingClientRect().top + scrollY - 12); return; }
+    case 'grila': {
+      const g = m && gasesteIntrebare(m, el.dataset.q);
+      if (!g || !b) return;
+      const v = Number(el.dataset.v), ok = v === g.c, R = m.rasp || (m.rasp = {}), vechi = R[g.id] || {};
+      R[g.id] = {v, ok, t: Date.now(), n: (vechi.n || 0) + 1, gr: (vechi.gr || 0) + (ok ? 0 : 1)};
+      salveaza(true);
+      return redeseneazaTest(m, b);
+    }
+    case 'arata': {
+      if (!m || !b) return;
+      const R = m.rasp || (m.rasp = {}), id = el.dataset.q, ta = document.querySelector(`textarea[data-r="${id}"]`), acum = Date.now();
+      R[id] = {...(R[id] || {}), vazut: acum, ...(ta && ta.value.trim() ? {text: ta.value.slice(0, 5000), tt: acum} : {})};
+      salveaza(true);
+      return redeseneazaTest(m, b);
+    }
+    case 'deschisaInc': {
+      if (!m || !b) return;
+      const R = m.rasp || (m.rasp = {}), id = el.dataset.q;
+      R[id] = {...(R[id] || {}), inc: Number(el.dataset.v), ti: Date.now()};
+      salveaza(true);
+      return redeseneazaTest(m, b);
+    }
+    case 'testDinNou': if (!b) return; b.testT0 = Date.now(); salveaza(true); return redeseneazaTest(m, b);
+    case 'laPagina': if (!m || !b) return; POZ = String(el.dataset.p); return mergi(`c/${m.id}/${b.id}/${el.dataset.m || 'v'}`);
+    case 'cerereClaude': {
+      const f = m && fisier(m, el.dataset.f);
+      if (!f) return;
+      copiaza(cerereClaude(m, f)).then(ok => toast(ok ? 'Am copiat cererea. Deschide Claude, atașează PDF-ul și lipește-o.' : 'Nu am putut copia cererea.'));
+      return;
+    }
+    case 'lipesteDeschide': LIPIRE = el.dataset.f; randeaza(); { const t = $('#lipire'); if (t) { scrollTo(0, t.getBoundingClientRect().top + scrollY - 120); t.focus(); } } return;
+    case 'lipesteNu': LIPIRE = null; randeaza(); { const g = $('#grile'); if (g) scrollTo(0, g.getBoundingClientRect().top + scrollY - 12); } return;
+    case 'lipesteOk': TINTA_F = {mid: m.id, fid: el.dataset.f}; return incarcaPachet(($('#lipire') || {}).value || '');
+    case 'jsonFisier': TINTA_F = {mid: m.id, fid: el.dataset.f}; return $('#fjson').click();
     case 'ecranGata': S.pref.ecranGata = true; salveaza(true); return randeaza();
     case 'mod': if (S.pref.mod === el.dataset.v) return; POZ = paginaCurenta(); S.pref.mod = el.dataset.v; salveaza(); return randeaza();
     case 'fs': {
@@ -911,6 +1110,13 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('input', e => {
   const el = e.target;
+  if (el.matches('textarea[data-r]')) {
+    const {m} = curent();
+    if (!m) return;
+    const R = m.rasp || (m.rasp = {}), id = el.dataset.r;
+    R[id] = {...(R[id] || {}), text: el.value.slice(0, 5000), tt: Date.now()};
+    return salveaza();
+  }
   if (!el.matches('textarea[data-b]')) return;
   const {r, b} = curent();
   if (!b) return;

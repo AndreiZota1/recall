@@ -214,6 +214,30 @@ body[data-v=c] .main>.wrap{max-width:none}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);max-width:min(92vw,520px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.2);z-index:20;opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.on{opacity:1}
 @media (min-width:700px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* grile și întrebări deschise */
+.test h3{margin:16px 0 8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.scor{font-size:15px;font-weight:600;color:var(--mute)}
+.grile,.deschise{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.grile .g,.deschise .d{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--bg)}
+.gq{margin:0 0 10px;font-weight:700;line-height:1.4}
+.gv{display:grid;gap:8px}
+.gv button{display:flex;gap:10px;align-items:flex-start;width:100%;min-height:46px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--panel);text-align:left;font-size:16px;line-height:1.4;cursor:pointer}
+.gv button b{flex:none;min-width:1.3em}
+.gv button:disabled{cursor:default}
+.gv button.corect{border-color:var(--ok);background:var(--okSoft)}
+.gv button.gresit{border-color:var(--acc);background:var(--accSoft)}
+.ge{margin:10px 0 0;font-size:15px;line-height:1.45}
+.g.ok .ge>b:first-child{color:var(--ok)}
+.g.bad .ge>b:first-child{color:var(--acc)}
+.linkbtn.pg{min-height:0;padding:0 2px;white-space:nowrap}
+.deschise textarea{min-height:80px;margin-bottom:8px}
+.model{margin-top:8px;padding:12px 14px;border-radius:12px;background:var(--okSoft);border-left:4px solid var(--ok);font-family:var(--serif);font-size:16px;line-height:1.5}
+.dinc{margin-top:10px}
+.gfis{display:grid!important;gap:4px}
+details.maimulte{margin-top:12px}
+details.maimulte>summary{color:var(--link)}
+details.maimulte[open]>summary{margin-bottom:10px}
+.lip{margin-top:8px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -228,6 +252,7 @@ body[data-v=c] .main>.wrap{max-width:none}
 <footer class="band foot"><div class="wrap"><p id="foot-txt"></p></div></footer>
 <input type="file" id="fpdf" accept="application/pdf,.pdf" multiple hidden>
 <input type="file" id="fdir" webkitdirectory multiple hidden>
+<input type="file" id="fjson" accept="application/json,.json,text/plain,.txt" hidden>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script type="module" src="app.mjs"></script>
 </body>

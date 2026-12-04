@@ -2,7 +2,7 @@
 // La instalare păstrează fișierele aplicației în Cache Storage; restul (cmaps, fonturile Google) le ține pe măsură ce sunt cerute.
 // publica-web.sh înlocuiește la publicare rândurile VERSIUNE și FISIERE (amprenta fișierelor și lista lor completă).
 // Nu se înregistrează în APK: acolo fișierele sunt deja în aplicație (vezi sfârșitul lui app.mjs).
-const VERSIUNE = "recall-8a4979014e40";
+const VERSIUNE = "recall-473cbffddd66";
 const FISIERE = ["./", "./analiza.mjs", "./app.mjs", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./impartire.mjs", "./index.html", "./manifest.webmanifest", "./pdfjs/iccs/CGATS001Compat-v2-micro.icc", "./pdfjs/pdf.min.mjs", "./pdfjs/pdf.worker.min.mjs", "./pdfjs/standard_fonts/FoxitDingbats.pfb", "./pdfjs/standard_fonts/FoxitFixed.pfb", "./pdfjs/standard_fonts/FoxitFixedBold.pfb", "./pdfjs/standard_fonts/FoxitFixedBoldItalic.pfb", "./pdfjs/standard_fonts/FoxitFixedItalic.pfb", "./pdfjs/standard_fonts/FoxitSerif.pfb", "./pdfjs/standard_fonts/FoxitSerifBold.pfb", "./pdfjs/standard_fonts/FoxitSerifBoldItalic.pfb", "./pdfjs/standard_fonts/FoxitSerifItalic.pfb", "./pdfjs/standard_fonts/FoxitSymbol.pfb", "./pdfjs/standard_fonts/LiberationSans-Bold.ttf", "./pdfjs/standard_fonts/LiberationSans-BoldItalic.ttf", "./pdfjs/standard_fonts/LiberationSans-Italic.ttf", "./pdfjs/standard_fonts/LiberationSans-Regular.ttf", "./pdfjs/wasm/jbig2.wasm", "./pdfjs/wasm/jbig2_nowasm_fallback.js", "./pdfjs/wasm/openjpeg.wasm", "./pdfjs/wasm/openjpeg_nowasm_fallback.js", "./pdfjs/wasm/qcms_bg.wasm"];
 const FONTURI = 'recall-fonturi';
 
