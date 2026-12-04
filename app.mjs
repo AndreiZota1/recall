@@ -876,7 +876,7 @@ function cerereClaude(m, f) {
 Reguli:
 1. Paginile le numeri după fișierul PDF: prima pagină a fișierului e 1, chiar dacă pe pagină e tipărit alt număr.
 2. Acoperă textul de la pagina ${de} la ${pana}. La fiecare subcapitol: 3–5 grile și 2–3 întrebări deschise.
-3. Grila: o întrebare, 4 variante, una singură corectă. Variantele greșite să pară plauzibile, dar să fie clar greșite după text. Adaugă o explicație scurtă, de 1–2 propoziții.
+3. Grila: o întrebare, 4 variante, una singură corectă. Variantele greșite să pară plauzibile, dar să fie clar greșite după text. Toate variantele să aibă cam aceeași lungime și același nivel de detaliu: răspunsul corect să nu se ghicească pentru că e cel mai lung. Pune răspunsul corect la litere diferite (A, B, C, D). Adaugă o explicație scurtă, de 1–2 propoziții.
 4. Întrebarea deschisă cere înțelegere (de ce, cum, ce dovedește, care e diferența), cu un răspuns model de 2–4 propoziții.
 5. „p” e pagina din PDF unde se află răspunsul.
 6. În română, cu diacritice. Nu copia pasaje lungi din text.
