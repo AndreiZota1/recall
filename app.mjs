@@ -402,7 +402,7 @@ async function importa(mid, fisiere, numeFolder) {
   }
   delete m.numeDinFolder;
   fisiere = fisiere.slice().sort((a, b) => COL.compare(a.cale || a.nume, b.cale || b.nume));
-  IMP = {mid: m.id, gata: false, linii: fisiere.map(f => ({nume: f.nume, stare: 'în așteptare'}))};
+  IMP = {mid: m.id, gata: false, ng: 0, nd: 0, linii: fisiere.map(f => ({nume: f.nume, stare: 'în așteptare'}))};
   salveaza(true);
   mergi(`m/${m.id}`);
   deseneazaImport();
@@ -421,15 +421,19 @@ async function importa(mid, fisiere, numeFolder) {
       if (!String.fromCharCode(...u8.slice(0, 1024)).includes('%PDF')) throw new Error('nu e PDF');
       id = uid();
       await IDB.put(id, new Blob([u8], {type: 'application/pdf'}));
+      // amprenta PDF-ului (pentru grilele incluse), înainte ca pdf.js să ia octeții în worker
+      const sha = window.crypto && crypto.subtle ? hexa(await sha256(u8)) : null;
       lin.stare = 'caut capitolele…'; deseneazaImport();
       const doc = await L.getDocument({...OPT(), data: u8}).promise;
       const a = await analizeaza(doc, (p, n) => { if (p % 4 === 1 || p === n) { lin.stare = `caut titlurile… ${p}/${n}`; deseneazaImport(); } });
       await doc.destroy();
       const iv = interval(a.cuprins, a.pagini);
-      const fis = {id, nume: f.nume.replace(/\.pdf$/i, ''), marime: f.marime || u8.length, pagini: a.pagini, cuprins: a.cuprins, sursa: a.sursa, dela: iv.dela, panala: iv.panala, afara: iv.afara, adaugat: Date.now()};
+      const fis = {id, nume: f.nume.replace(/\.pdf$/i, ''), marime: f.marime || u8.length, pagini: a.pagini, cuprins: a.cuprins, sursa: a.sursa, dela: iv.dela, panala: iv.panala, afara: iv.afara, adaugat: Date.now(), ...(sha ? {sha} : {})};
       m.fisiere.push(fis);
       noi.push(fis);
-      lin.stare = `${plural(a.pagini, 'pagină', 'pagini')}, ${SURSA[a.sursa]}`; lin.ok = true;
+      const gi = await grileIncluse(fis);
+      IMP.ng += gi.ng; IMP.nd += gi.nd;
+      lin.stare = `${plural(a.pagini, 'pagină', 'pagini')}, ${SURSA[a.sursa]}${gi.ng + gi.nd ? `, cu ${plural(gi.ng, 'grilă', 'grile')} și ${plural(gi.nd, 'întrebare', 'întrebări')}` : ''}`; lin.ok = true;
     } catch (e) {
       if (id) IDB.del(id).catch(() => {});
       lin.stare = e && e.name === 'PasswordException' ? 'e protejat cu parolă, nu-l pot deschide' : e && e.message === 'nu e PDF' ? 'nu e PDF' : 'nu l-am putut deschide';
@@ -445,7 +449,7 @@ async function importa(mid, fisiere, numeFolder) {
   IMP.gata = true;
   salveaza(true);
   if (ruta().a === m.id && ruta().v === 'm') randeaza();
-  if (noi.length) toast(`Am împărțit ${plural(m.bucati.length, 'bucată', 'bucăți')} pe ${plural(m.zile, 'zi', 'zile')}.`);
+  if (noi.length) toast(`Am împărțit ${plural(m.bucati.length, 'bucată', 'bucăți')} pe ${plural(m.zile, 'zi', 'zile')}${IMP.ng + IMP.nd ? `. Grilele sunt deja puse` : ''}.`);
 }
 $('#fpdf').addEventListener('change', e => {
   const fs = [...e.target.files];
@@ -830,26 +834,76 @@ function citestePachet(txt) {
   if (!deschise.length && !grile.length) throw new Error('n-am găsit nicio grilă sau întrebare cu pagina ei');
   return {deschise, grile};
 }
-function adaugaPachet(f, pk) {
+// corecteaza: întrebările care există deja își iau pagina și textul din pachet (la grilele incluse, care au paginile bune)
+function adaugaPachet(f, pk, corecteaza = false) {
   const P = f.pachet || (f.pachet = {deschise: [], grile: []});
-  const are = new Set([...P.deschise, ...P.grile].map(x => x.id));
+  const are = new Map([...P.deschise, ...P.grile].map(x => [x.id, x]));
   let nd = 0, ng = 0, afara = 0;
   for (const d of pk.deschise) {
     if (d.p < 1 || d.p > f.pagini) { afara++; continue; }
     const id = 'd' + amprenta(f.id + '|' + d.q);
-    if (are.has(id)) continue;
-    are.add(id); nd++;
-    P.deschise.push({id, q: d.q.slice(0, 600), r: d.r.slice(0, 3000), p: d.p});
+    const x = {id, q: d.q.slice(0, 600), r: d.r.slice(0, 3000), p: d.p};
+    if (are.has(id)) { if (corecteaza) Object.assign(are.get(id), x); continue; }
+    are.set(id, x); nd++;
+    P.deschise.push(x);
   }
   for (const g of pk.grile) {
     if (g.p < 1 || g.p > f.pagini) { afara++; continue; }
     const id = 'g' + amprenta(f.id + '|' + g.q + '|' + g.v.join('|'));
-    if (are.has(id)) continue;
-    are.add(id); ng++;
-    P.grile.push({id, q: g.q.slice(0, 600), v: g.v.map(x => x.slice(0, 400)), c: g.c, e: g.e.slice(0, 1500), p: g.p});
+    const x = {id, q: g.q.slice(0, 600), v: g.v.map(y => y.slice(0, 400)), c: g.c, e: g.e.slice(0, 1500), p: g.p};
+    if (are.has(id)) { if (corecteaza) Object.assign(are.get(id), x); continue; }
+    are.set(id, x); ng++;
+    P.grile.push(x);
   }
   P.adaugat = Date.now();
   return {nd, ng, afara};
+}
+
+// ---------- grile incluse: pentru PDF-urile cunoscute, grilele vin cu aplicația (grile-incluse.json) ----------
+// Fiecare pachet e criptat cu amprenta PDF-ului lui (SHA-256 din octeți): îl poate citi doar cine are exact acel PDF.
+// Se pun singure la import și, pentru PDF-urile puse mai demult, la pornire. Paginile lor sunt cele bune pentru acel PDF.
+const hexa = b => Array.from(new Uint8Array(b), x => x.toString(16).padStart(2, '0')).join('');
+const sha256 = x => crypto.subtle.digest('SHA-256', typeof x === 'string' ? new TextEncoder().encode(x) : x);
+const din64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+let INCLUSE = null;
+const incluse = () => INCLUSE || (INCLUSE = fetch(u('./grile-incluse.json'))
+  .then(r => r.ok ? r.json() : {pachete: []}).then(o => Array.isArray(o.pachete) ? o.pachete : [])
+  .catch(() => { INCLUSE = null; return []; }));
+async function grileIncluse(f) {
+  const zero = {nd: 0, ng: 0};
+  try {
+    if (!(window.crypto && crypto.subtle)) return zero;
+    const lista = await incluse();
+    if (!lista.length) return zero;
+    if (!f.sha) {
+      const bl = await IDB.get(f.id);
+      if (!bl) return zero;
+      f.sha = hexa(await sha256(await bl.arrayBuffer()));
+    }
+    const id = hexa(await sha256('recall-grile-id:' + f.sha)).slice(0, 32);
+    const e = lista.find(x => x.id === id);
+    if (!e || f.incluse === e.v) return zero;
+    const cheie = await crypto.subtle.importKey('raw', await sha256('recall-grile-cheie:' + f.sha), 'AES-GCM', false, ['decrypt']);
+    const txt = new TextDecoder().decode(await crypto.subtle.decrypt({name: 'AES-GCM', iv: din64(e.iv)}, cheie, din64(e.ct)));
+    const r = adaugaPachet(f, citestePachet(txt), true);
+    f.incluse = e.v;
+    return r;
+  } catch (err) { return zero; }
+}
+// la pornire: PDF-urile puse înainte de versiunea asta (sau grile incluse noi pentru ele)
+async function verificaIncluse() {
+  let ng = 0, nd = 0, schimbat = false, aplicat = false, unde = null;
+  for (const m of S.materii) for (const f of m.fisiere) {
+    const sha = f.sha, inc = f.incluse;
+    const r = await grileIncluse(f);
+    if (f.sha !== sha) schimbat = true;
+    if (f.incluse !== inc) schimbat = aplicat = true;
+    if (r.ng + r.nd) { ng += r.ng; nd += r.nd; unde = m; }
+  }
+  if (!schimbat) return;
+  salveaza(true);
+  if (aplicat) randeaza();
+  if (ng + nd) toast(`Am pus grilele pentru „${unde.nume}”: ${plural(ng, 'grilă', 'grile')} și ${plural(nd, 'întrebare', 'întrebări')}.`);
 }
 function incarcaPachet(txt) {
   const m = TINTA_F && materie(TINTA_F.mid), f = m && fisier(m, TINTA_F.fid);
@@ -1129,6 +1183,7 @@ document.addEventListener('input', e => {
 
 chip(true);
 randeaza();
+verificaIncluse();
 
 // ---------- fără internet: doar ca pagină web (în APK fișierele sunt deja în aplicație) ----------
 if (!NATIV && 'serviceWorker' in navigator && location.hostname !== 'appassets.androidplatform.net' &&
